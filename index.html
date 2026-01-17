@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Islamic AI - Ahle Sunnat Hanafi</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked.js for Text Formatting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans:wght@400;600&display=swap');
+        
+        body { font-family: 'Noto Sans', sans-serif; background-color: #f3f4f6; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 4px; }
+        
+        .chat-bubble { max-width: 85%; line-height: 1.6; }
+        .islamic-pattern {
+            background-image: radial-gradient(#10b981 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.05;
+        }
+        
+        /* Loading Animation */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+            height: 8px; width: 8px; background-color: #059669; border-radius: 50%; display: inline-block; margin: 0 2px;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .md-content h1, .md-content h2 { font-weight: bold; color: #065f46; margin-top: 10px; }
+        .md-content p { margin-bottom: 8px; }
+        .md-content ul { list-style-type: disc; margin-left: 20px; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden relative">
+
+    <!-- LOGIN SCREEN (Overlay) -->
+    <div id="loginOverlay" class="absolute inset-0 z-50 bg-emerald-900 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center relative overflow-hidden flex flex-col justify-between min-h-[400px]">
+            <div class="absolute top-0 left-0 w-full h-2 bg-emerald-500"></div>
+            <div>
+                <div class="mb-6">
+                    <i class="fas fa-mosque text-6xl text-emerald-600"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Islamic AI</h1>
+                <p class="text-gray-500 mb-8">Authentic guidance based on Ahle Sunnat Wal Jamat (Hanafi) jurisprudence.</p>
+                
+                <button id="googleLoginBtn" class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 px-4 rounded-lg transition-all shadow-sm">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-6 h-6" alt="Google">
+                    Login with Google
+                </button>
+                <div id="authError" class="hidden mt-4 p-3 bg-red-50 text-red-600 text-xs rounded-lg border border-red-100"></div>
+                <p class="mt-4 text-xs text-gray-400">By logging in, you agree to our Terms and Privacy Policy.</p>
+            </div>
+            <div class="mt-8 pt-4 border-t text-xs text-gray-400">
+                &copy; 2026 Islamic AI. All Rights Reserved.
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP LAYOUT (Hidden until login) -->
+    <div id="appContainer" class="flex h-full hidden">
+        
+        <!-- SIDEBAR (History) -->
+        <aside class="hidden md:flex flex-col w-64 bg-emerald-900 text-white border-r border-emerald-800">
+            <div class="p-4 border-b border-emerald-800 flex items-center gap-2 font-bold text-xl">
+                <i class="fas fa-quran text-emerald-400"></i> Islamic AI
+            </div>
+            <div class="flex-1 overflow-y-auto p-2" id="chatHistoryList">
+                <div class="text-center text-emerald-400/50 mt-10 text-sm">No recent chats</div>
+            </div>
+            <div class="p-4 border-t border-emerald-800 bg-emerald-950">
+                <div class="flex items-center gap-3">
+                    <img id="userAvatar" src="" alt="User" class="w-8 h-8 rounded-full bg-gray-300">
+                    <div class="flex-1 min-w-0">
+                        <p id="userName" class="text-sm font-medium truncate">User</p>
+                    </div>
+                    <button onclick="logout()" class="text-emerald-400 hover:text-white" title="Logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CHAT AREA -->
+        <main class="flex-1 flex flex-col relative bg-white">
+            <div class="islamic-pattern absolute inset-0 pointer-events-none"></div>
+
+            <!-- Mobile Header -->
+            <header class="md:hidden bg-emerald-900 text-white p-3 flex justify-between items-center z-10 shadow-md">
+                <span class="font-bold flex items-center gap-2"><i class="fas fa-mosque"></i> Islamic AI</span>
+                <button onclick="logout()" class="text-sm bg-emerald-800 px-3 py-1 rounded">Logout</button>
+            </header>
+
+            <!-- Chat Messages Container -->
+            <div id="chatBox" class="flex-1 overflow-y-auto p-4 space-y-6 pb-32">
+                <!-- Welcome Message -->
+                <div class="flex justify-start">
+                    <div class="flex gap-3 max-w-3xl">
+                        <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0 text-emerald-600">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl rounded-tl-none shadow-sm chat-bubble">
+                            <p class="text-gray-800">
+                                <strong>Assalam-o-Alaikum!</strong><br>
+                                I am your Islamic AI Assistant. I am designed to provide answers strictly in light of <strong>Ahle Sunnat Wal Jamat</strong> and <strong>Fiqh-e-Hanafi</strong>.<br><br>
+                                You can ask me about Quran, Hadith, Rulings, or History in any language (English, Urdu, etc.).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="absolute bottom-0 left-0 w-full bg-white border-t p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20">
+                <!-- Image Preview -->
+                <div id="imagePreviewContainer" class="hidden mb-2 px-2">
+                    <div class="relative inline-block">
+                        <img id="imagePreview" src="" class="h-16 w-16 object-cover rounded-lg border border-emerald-300">
+                        <button onclick="clearImage()" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs shadow-md">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="max-w-4xl mx-auto relative flex items-end gap-2 bg-gray-50 border border-gray-300 rounded-xl p-2 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-emerald-500 transition-all">
+                    <!-- File Upload Button -->
+                    <button onclick="document.getElementById('fileInput').click()" class="p-2 text-gray-400 hover:text-emerald-600 transition-colors" title="Upload Image">
+                        <i class="fas fa-paperclip text-lg"></i>
+                    </button>
+                    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+
+                    <!-- Text Input -->
+                    <textarea id="userInput" rows="1" class="w-full bg-transparent border-none focus:ring-0 resize-none py-3 max-h-32 text-gray-700" placeholder="Type your question here..."></textarea>
+
+                    <!-- Send Button -->
+                    <button id="sendBtn" onclick="sendMessage()" class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="text-center mt-2">
+                     <p class="text-xs text-gray-400">AI can make mistakes. Always verify with scholars.</p>
+                     <p class="text-[10px] text-gray-300 mt-1">&copy; 2026 Islamic AI</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBlI4lZ4XmkjaSw0ZzI3xvPrYPGNQuuqK8",
+            authDomain: "islamic-ai-27570.firebaseapp.com",
+            projectId: "islamic-ai-27570",
+            storageBucket: "islamic-ai-27570.firebasestorage.app",
+            messagingSenderId: "407260567898",
+            appId: "1:407260567898:web:0cb5256bc9e5810dccbb63",
+            measurementId: "G-F4DCP58NS2"
+        };
+
+        const GEMINI_API_KEY = "AIzaSyAphyFzk7TT-K_rHYweSA6IPrR-gs06Q68";
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        let currentUser = null;
+        let currentImageBase64 = null;
+
+        // UI Elements
+        const loginOverlay = document.getElementById('loginOverlay');
+        const appContainer = document.getElementById('appContainer');
+        const googleLoginBtn = document.getElementById('googleLoginBtn');
+        const authErrorDiv = document.getElementById('authError');
+
+        // Handle Login
+        googleLoginBtn.addEventListener('click', () => {
+            authErrorDiv.classList.add('hidden');
+            signInWithPopup(auth, provider)
+                .then((result) => {
+                    console.log("Logged in:", result.user);
+                }).catch((error) => {
+                    console.error("Login Error:", error);
+                    authErrorDiv.classList.remove('hidden');
+                    if (error.code === 'auth/unauthorized-domain') {
+                        authErrorDiv.innerHTML = `<strong>Error:</strong> This domain is not authorized in Firebase. <br> Please go to Firebase Console > Authentication > Settings > Authorized Domains and add current domain.`;
+                    } else {
+                        authErrorDiv.innerText = "Login failed: " + error.message;
+                    }
+                });
+        });
+
+        // Auth State Listener
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('userAvatar').src = user.photoURL;
+                document.getElementById('userName').textContent = user.displayName;
+                loginOverlay.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+            } else {
+                currentUser = null;
+                loginOverlay.classList.remove('hidden');
+                appContainer.classList.add('hidden');
+            }
+        });
+
+        window.logout = () => {
+            signOut(auth).then(() => location.reload());
+        };
+
+        // --- IMAGE HANDLING ---
+        window.handleImageUpload = (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    currentImageBase64 = reader.result.split(',')[1];
+                    document.getElementById('imagePreview').src = reader.result;
+                    document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        window.clearImage = () => {
+            currentImageBase64 = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('imagePreviewContainer').classList.add('hidden');
+        };
+
+        // --- CHAT LOGIC ---
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        window.sendMessage = async () => {
+            const text = userInput.value.trim();
+            if (!text && !currentImageBase64) return;
+
+            appendMessage(text, 'user', currentImageBase64 ? document.getElementById('imagePreview').src : null);
+            userInput.value = '';
+            const imageToSend = currentImageBase64;
+            clearImage();
+
+            const loadingId = showLoading();
+
+            try {
+                const aiResponse = await callGeminiAPI(text, imageToSend);
+                removeLoading(loadingId);
+                appendMessage(aiResponse, 'ai');
+
+                if (currentUser) {
+                    addDoc(collection(db, "users", currentUser.uid, "chats"), {
+                        prompt: text,
+                        response: aiResponse,
+                        timestamp: serverTimestamp()
+                    });
+                }
+            } catch (error) {
+                removeLoading(loadingId);
+                appendMessage("Sorry, there was a technical error. Please try again.", 'ai');
+                console.error(error);
+            }
+        };
+
+        function appendMessage(text, sender, imageUrl = null) {
+            const div = document.createElement('div');
+            div.className = `flex justify-${sender === 'user' ? 'end' : 'start'}`;
+            const isAi = sender === 'ai';
+            const avatar = isAi ? '<i class="fas fa-robot"></i>' : '<i class="fas fa-user"></i>';
+            const bgColor = isAi ? 'bg-emerald-50 border border-emerald-100' : 'bg-emerald-600 text-white';
+            const textColor = isAi ? 'text-gray-800' : 'text-white';
+            const content = isAi ? marked.parse(text) : text.replace(/\n/g, '<br>');
+            let imageHtml = imageUrl ? `<img src="${imageUrl}" class="max-w-[200px] rounded-lg mb-2 border border-white/30">` : '';
+
+            div.innerHTML = `
+                <div class="flex gap-3 max-w-3xl ${sender === 'user' ? 'flex-row-reverse' : ''}">
+                    <div class="w-8 h-8 rounded-full ${isAi ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-700 text-white'} flex items-center justify-center flex-shrink-0">
+                        ${avatar}
+                    </div>
+                    <div class="${bgColor} p-4 rounded-2xl ${sender === 'user' ? 'rounded-tr-none' : 'rounded-tl-none'} shadow-sm chat-bubble ${textColor} md-content">
+                        ${imageHtml}
+                        <div>${content}</div>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function showLoading() {
+            const id = 'loading-' + Date.now();
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'flex justify-start';
+            div.innerHTML = `
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600"><i class="fas fa-robot"></i></div>
+                    <div class="bg-emerald-50 p-4 rounded-2xl rounded-tl-none shadow-sm border border-emerald-100">
+                        <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return id;
+        }
+
+        function removeLoading(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        async function callGeminiAPI(prompt, imageBase64) {
+            const url = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+            const systemPrompt = `You are a knowledgeable Islamic AI Assistant. Answer according to Ahle Sunnat Wal Jamat and Fiqh-e-Hanafi. Be respectful. If asked non-Islamic topics, politely decline.`;
+            const contents = [{ role: "user", parts: [{ text: systemPrompt + "\n\nUser Question: " + prompt }] }];
+            if (imageBase64) contents[0].parts.push({ inline_data: { mime_type: "image/jpeg", data: imageBase64 } });
+
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: contents })
+            });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.candidates[0].content.parts[0].text;
+        }
+    </script>
+</body>
+</html>
